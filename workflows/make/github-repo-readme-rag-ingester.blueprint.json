@@ -1,0 +1,116 @@
+{
+  "name": "GitHub Repo README RAG Ingester (Apify)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {},
+      "mapper": {
+        "url": "https://api.apify.com/v2/acts/benthepythondev~github-repository-intelligence/run-sync-get-dataset-items?clean=true&format=json",
+        "method": "post",
+        "headers": [
+          {
+            "name": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "name": "Authorization",
+            "value": "Bearer {{YOUR_APIFY_TOKEN}}"
+          }
+        ],
+        "bodyType": "raw",
+        "contentType": "application/json",
+        "data": "{\"mode\": \"direct\", \"repositoryUrls\": \"https://github.com/octocat/Spoon-Knife\\nhttps://github.com/EbookFoundation/free-programming-books\", \"includeReadme\": true, \"includeTopics\": true, \"includeLanguages\": true}",
+        "parseResponse": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        },
+        "expect": []
+      }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{1.data}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "util:SetVariables",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "variables": [
+          {
+            "name": "full_name",
+            "value": "{{2.full_name}}"
+          },
+          {
+            "name": "url",
+            "value": "{{2.url}}"
+          },
+          {
+            "name": "description",
+            "value": "{{2.description}}"
+          },
+          {
+            "name": "stars",
+            "value": "{{2.stars}}"
+          },
+          {
+            "name": "language",
+            "value": "{{2.language}}"
+          },
+          {
+            "name": "license",
+            "value": "{{2.license}}"
+          },
+          {
+            "name": "readme_name",
+            "value": "{{2.readme.name}}"
+          },
+          {
+            "name": "readme_size",
+            "value": "{{2.readme.size}}"
+          },
+          {
+            "name": "readme_content",
+            "value": "{{2.readme.content}}"
+          },
+          {
+            "name": "readme_download_url",
+            "value": "{{2.readme.download_url}}"
+          }
+        ]
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "sequential": false
+    }
+  }
+}

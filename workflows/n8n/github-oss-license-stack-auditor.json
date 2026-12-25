@@ -1,0 +1,133 @@
+{
+  "name": "GitHub OSS License & Stack Auditor (Apify)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "node-schedule-trigger",
+      "name": "Daily Audit Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-deps",
+              "name": "repositoryUrls",
+              "value": "https://github.com/octocat/Spoon-Knife\nhttps://github.com/practical-tutorials/project-based-learning",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-set-deps",
+      "name": "Set Dependency Watchlist",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/benthepythondev~github-repository-intelligence/run-sync-get-dataset-items?clean=true&format=json",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ mode: 'direct', repositoryUrls: $json.repositoryUrls, includeReadme: false, includeTopics: true, includeLanguages: true }) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "id": "node-apify-http",
+      "name": "Inspect Dependency Repos (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.all().map((i) => i.json);\nconst rows = raw.length === 1 && Array.isArray(raw[0]) ? raw[0] : raw;\nconst repos = rows.filter((r) => r && r.full_name && r.status !== 'no_results');\nreturn repos.map((row) => {\n  const langMap = row.languages && typeof row.languages === 'object' ? row.languages : {};\n  const entries = Object.entries(langMap).map(([k, v]) => [k, Number(v || 0)]).sort((a, b) => b[1] - a[1]);\n  const totalBytes = entries.reduce((acc, [, v]) => acc + v, 0);\n  const primaryLang = entries.length > 0 ? entries[0][0] : (row.language || 'Unknown');\n  const primarySharePct = totalBytes > 0 && entries.length > 0 ? Number(((entries[0][1] / totalBytes) * 100).toFixed(1)) : 0;\n  const license = row.license ? String(row.license) : '';\n  const hasLicense = Boolean(license);\n  const isPermissive = /(mit|apache|bsd|isc|unlicense|cc0)/i.test(license);\n  return {\n    json: {\n      full_name: row.full_name,\n      url: row.url || '',\n      license: license || 'Missing',\n      has_license: hasLicense,\n      is_permissive_license: isPermissive,\n      is_archived: Boolean(row.is_archived),\n      is_fork: Boolean(row.is_fork),\n      primary_language: primaryLang,\n      primary_language_share_pct: primarySharePct,\n      language_count: entries.length,\n      stars: Number(row.stars || 0),\n      open_issues: Number(row.open_issues || 0),\n      pushed_at: row.pushed_at || ''\n    }\n  };\n});"
+      },
+      "id": "node-audit-stack",
+      "name": "Audit License & Language Share",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Daily Audit Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Dependency Watchlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Dependency Watchlist": {
+      "main": [
+        [
+          {
+            "node": "Inspect Dependency Repos (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inspect Dependency Repos (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Audit License & Language Share",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

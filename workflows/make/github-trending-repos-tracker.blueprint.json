@@ -1,0 +1,116 @@
+{
+  "name": "GitHub Trending Repos Tracker (Apify)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {},
+      "mapper": {
+        "url": "https://api.apify.com/v2/acts/benthepythondev~github-repository-intelligence/run-sync-get-dataset-items?clean=true&format=json",
+        "method": "post",
+        "headers": [
+          {
+            "name": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "name": "Authorization",
+            "value": "Bearer {{YOUR_APIFY_TOKEN}}"
+          }
+        ],
+        "bodyType": "raw",
+        "contentType": "application/json",
+        "data": "{\"mode\": \"search\", \"searchQuery\": \"language:python stars:>1000\", \"sortBy\": \"stars\", \"maxResults\": 15, \"includeReadme\": true, \"includeTopics\": true, \"includeLanguages\": true}",
+        "parseResponse": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        },
+        "expect": []
+      }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{1.data}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "util:SetVariables",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "variables": [
+          {
+            "name": "full_name",
+            "value": "{{2.full_name}}"
+          },
+          {
+            "name": "owner_login",
+            "value": "{{2.owner.login}}"
+          },
+          {
+            "name": "url",
+            "value": "{{2.url}}"
+          },
+          {
+            "name": "description",
+            "value": "{{2.description}}"
+          },
+          {
+            "name": "stars",
+            "value": "{{2.stars}}"
+          },
+          {
+            "name": "forks",
+            "value": "{{2.forks}}"
+          },
+          {
+            "name": "open_issues",
+            "value": "{{2.open_issues}}"
+          },
+          {
+            "name": "language",
+            "value": "{{2.language}}"
+          },
+          {
+            "name": "license",
+            "value": "{{2.license}}"
+          },
+          {
+            "name": "pushed_at",
+            "value": "{{2.pushed_at}}"
+          }
+        ]
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "sequential": false
+    }
+  }
+}

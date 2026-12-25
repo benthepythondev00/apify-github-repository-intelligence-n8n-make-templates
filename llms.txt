@@ -1,0 +1,19 @@
+# GitHub Repository Intelligence n8n & Make Workflow Templates for Apify
+
+> Three ready-to-import n8n workflows and three Make.com scenario blueprints for GitHub Repository Intelligence - GitHub Repository Scraper on Apify. Automate GitHub README RAG ingestion, scheduled trending repository tracking, and open-source license and language stack audits using only an Apify API token.
+
+## Core Resources
+- [README](https://github.com/benthepythondev00/apify-github-repository-intelligence-n8n-make-templates/blob/main/README.md): Import instructions for n8n and Make.com, curl/Node/Python quickstarts, live sample output, and pricing.
+- [n8n: README RAG Ingester](https://github.com/benthepythondev00/apify-github-repository-intelligence-n8n-make-templates/blob/main/workflows/n8n/github-repo-readme-rag-ingester.json)
+- [n8n: Trending Repos Tracker](https://github.com/benthepythondev00/apify-github-repository-intelligence-n8n-make-templates/blob/main/workflows/n8n/github-trending-repos-tracker.json)
+- [n8n: OSS License & Stack Auditor](https://github.com/benthepythondev00/apify-github-repository-intelligence-n8n-make-templates/blob/main/workflows/n8n/github-oss-license-stack-auditor.json)
+- [Make.com Blueprints](https://github.com/benthepythondev00/apify-github-repository-intelligence-n8n-make-templates/tree/main/workflows/make)
+- [Live Sample Response](https://github.com/benthepythondev00/apify-github-repository-intelligence-n8n-make-templates/blob/main/examples/live-sample-response.json)
+- [Apify Actor Page](https://apify.com/benthepythondev/github-repository-intelligence)
+- [Companion MIT MCP Wrapper](https://github.com/benthepythondev00/apify-github-repository-intelligence-mcp)
+
+## Key Facts
+- Actor URL: https://apify.com/benthepythondev/github-repository-intelligence
+- Endpoint: POST https://api.apify.com/v2/acts/benthepythondev~github-repository-intelligence/run-sync-get-dataset-items?clean=true&format=json
+- License: MIT
+- Last verified: 2026-12-25

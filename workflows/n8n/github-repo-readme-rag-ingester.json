@@ -1,0 +1,139 @@
+{
+  "name": "GitHub Repo README RAG Ingester (Apify)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "node-schedule-trigger",
+      "name": "Daily Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-urls",
+              "name": "repositoryUrls",
+              "value": "https://github.com/octocat/Spoon-Knife\nhttps://github.com/EbookFoundation/free-programming-books",
+              "type": "string"
+            },
+            {
+              "id": "assign-max-chars",
+              "name": "maxReadmeChars",
+              "value": 8000,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-set-repos",
+      "name": "Set Repository Watchlist",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/benthepythondev~github-repository-intelligence/run-sync-get-dataset-items?clean=true&format=json",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ mode: 'direct', repositoryUrls: $json.repositoryUrls, includeReadme: true, includeTopics: true, includeLanguages: true }) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "id": "node-apify-http",
+      "name": "Fetch GitHub Repos & READMEs (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.all().map((i) => i.json);\nconst rows = raw.length === 1 && Array.isArray(raw[0]) ? raw[0] : raw;\nconst repos = rows.filter((r) => r && r.full_name && r.status !== 'no_results');\nreturn repos.map((row) => {\n  const readme = row.readme && typeof row.readme === 'object' ? row.readme : {};\n  const content = typeof readme.content === 'string' ? readme.content : '';\n  const languages = row.languages && typeof row.languages === 'object' ? Object.keys(row.languages) : [];\n  const topics = Array.isArray(row.topics) ? row.topics : [];\n  return {\n    json: {\n      full_name: row.full_name,\n      url: row.url || '',\n      description: row.description || '',\n      stars: Number(row.stars || 0),\n      forks: Number(row.forks || 0),\n      language: row.language || '',\n      languages_csv: languages.join(', '),\n      topics_csv: topics.join(', '),\n      license: row.license || 'None',\n      pushed_at: row.pushed_at || '',\n      readme_name: readme.name || '',\n      readme_chars: content.length,\n      readme_excerpt: content.slice(0, 4000),\n      readme_download_url: readme.download_url || '',\n      scraped_at: row.scraped_at || ''\n    }\n  };\n});"
+      },
+      "id": "node-format-rag",
+      "name": "Prepare RAG Document Rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Daily Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Repository Watchlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Repository Watchlist": {
+      "main": [
+        [
+          {
+            "node": "Fetch GitHub Repos & READMEs (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch GitHub Repos & READMEs (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Prepare RAG Document Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
